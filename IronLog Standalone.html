@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0f12">
+<title>IronLog — Diario di Allenamento</title>
+<style>
+  :root {
+    --bg: #0d0f12;
+    --card: #16191f;
+    --card-2: #1e232b;
+    --border: #2b313d;
+    --accent: #a3e635;
+    --accent-dim: rgba(163, 230, 53, 0.14);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --danger: #f87171;
+    --danger-dim: rgba(248, 113, 113, 0.15);
+    --warn: #fbbf24;
+    --radius: 14px;
+    --nav-h: 64px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    padding-bottom: calc(var(--nav-h) + 24px);
+    overflow-x: hidden;
+  }
+
+  .shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 14px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(13, 15, 18, 0.94);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .topbar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 900;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #0d0f12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.92rem;
+  }
+  .brand span { color: var(--accent); }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mem-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 5px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Desktop nav */
+  .desktop-nav { display: none; gap: 4px; }
+  .desktop-nav button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 6px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .desktop-nav button:hover { color: var(--text); background: var(--card); }
+  .desktop-nav button.active { background: var(--accent); color: #0d0f12; }
+
+  /* Bottom Nav (5 tabs) */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    height: var(--nav-h);
+    background: rgba(22, 25, 31, 0.98);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .bottom-nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bottom-nav button svg { width: 20px; height: 20px; }
+  .bottom-nav button.active { color: var(--accent); }
+
+  @media (min-width: 780px) {
+    body { padding-bottom: 32px; }
+    .bottom-nav { display: none; }
+    .desktop-nav { display: flex; }
+  }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Cards & Layout */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 0.98rem; font-weight: 800; }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .sec-head h2 { font-size: 1.22rem; font-weight: 900; }
+  .muted { color: var(--muted); font-size: 0.78rem; }
+
+  /* Inputs */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  label.lbl {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #262c37; }
+  .btn-accent { background: var(--accent); color: #0d0f12; border-color: var(--accent); }
+  .btn-accent:hover { background: #92d327; }
+  .btn-danger { background: var(--danger-dim); color: var(--danger); border-color: rgba(248,113,113,0.35); }
+  .btn-sm { padding: 6px 9px; font-size: 0.74rem; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  /* Grids & Stats */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 600px) { .grid-5 { grid-template-columns: repeat(5, 1fr); } }
+  @media (max-width: 520px) { .grid-2-mob { grid-template-columns: 1fr; } }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px;
+    text-align: center;
+  }
+  .stat .k { font-size: 0.65rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat .v { font-size: 1.05rem; font-weight: 900; margin-top: 2px; }
+  .stat .v.acc { color: var(--accent); }
+
+  /* Rest banner */
+  .rest-bar {
+    display: none;
+    position: sticky;
+    top: 56px;
+    z-index: 25;
+    background: #141c13;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rest-bar.show { display: flex; }
+  .rest-clock { font-family: ui-monospace, monospace; font-size: 1.28rem; font-weight: 900; color: var(--accent); }
+
+  /* Exercise Card */
+  .ex-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .ex-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ex-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    object-fit: cover;
+    border: 1px solid var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .pct-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: var(--card-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .pct-pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .pct-pill:hover { background: var(--accent); color: #0d0f12; border-color: var(--accent); }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.sets { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  table.sets th {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 7px 4px;
+    background: #111419;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  table.sets td {
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(43,49,61,0.65);
+    text-align: center;
+  }
+  table.sets tr.done td { background: var(--accent-dim); }
+  table.sets input { padding: 6px 4px; text-align: center; font-weight: 700; font-size: 0.82rem; min-width: 46px; }
+  .chk {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+    font-weight: 900; cursor: pointer;
+  }
+  .chk.on { background: var(--accent); border-color: var(--accent); color: #0d0f12; }
+
+  /* 1RM & Plates */
+  .pct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+  .pct-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 6px; text-align: center; cursor: pointer;
+  }
+  .pct-box:hover { border-color: var(--accent); }
+  .pct-box .p { font-size: 0.72rem; font-weight: 800; color: var(--accent); }
+  .pct-box .k { font-size: 0.92rem; font-weight: 900; margin-top: 2px; }
+  .plates { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .plate { padding: 7px 10px; border-radius: 8px; font-weight: 900; font-size: 0.76rem; background: #2b313d; color: #fff; }
+  .pl-20 { background: #2563eb; }
+  .pl-15 { background: #eab308; color: #111; }
+  .pl-10 { background: #16a34a; }
+  .pl-5 { background: #f3f4f6; color: #111; }
+  .pl-2_5 { background: #4b5563; }
+  .pl-1_25 { background: #6b7280; }
+
+  /* Body gallery & compare */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    font-size: 0.74rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: #0d0f12; border-color: var(--accent); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .g-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .g-card img { width: 100%; height: 175px; object-fit: cover; display: block; cursor: pointer; background: var(--bg); }
+  .g-body { padding: 11px; }
+  .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .cmp-col { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; text-align: center; }
+  .cmp-col img { width: 100%; height: 195px; object-fit: cover; display: block; background: #090b0e; }
+  .cmp-col .cap { padding: 7px; font-size: 0.76rem; font-weight: 800; }
+  .delta-ok { color: var(--accent); font-weight: 800; }
+  .delta-bad { color: var(--danger); font-weight: 800; }
+
+  .pending-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .pending-box { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .pending-box img { width: 100%; height: 100%; object-fit: cover; }
+  .pending-box button {
+    position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+    border-radius: 50%; border: none; background: rgba(0,0,0,0.78); color: #fff; font-weight: 900; cursor: pointer;
+  }
+
+  /* History */
+  .h-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .h-head { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+  .h-body { display: none; padding: 11px 14px; border-top: 1px solid var(--border); background: #111419; font-size: 0.82rem; }
+  .h-card.open .h-body { display: block; }
+
+  /* Charts */
+  .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 8px; overflow-x: auto; }
+  .chart-box svg { width: 100%; height: auto; display: block; min-width: 280px; }
+
+  /* Modals */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 540px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-h { padding: 12px 15px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-b { padding: 14px 15px; overflow-y: auto; flex: 1; }
+  .modal-f { padding: 11px 15px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .lb-img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #07090c; }
+
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-90px);
+    background: #1f242d; color: var(--text); border: 1px solid var(--accent);
+    padding: 9px 16px; border-radius: 12px; font-size: 0.82rem; font-weight: 800;
+    z-index: 90; transition: transform 0.22s ease; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty {
+    text-align: center; padding: 26px 14px; border: 1px dashed var(--border);
+    border-radius: var(--radius); background: rgba(22,25,31,0.5); margin-bottom: 12px;
+  }
+  .tpl-row { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 10px; margin-bottom: 8px; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--card-2); color: var(--accent); border: 1px solid var(--border); }
+  table.dtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
+  table.dtable th, table.dtable td { padding: 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.dtable th { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+  .guide-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.83rem; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">IL</div>
+      <div>Iron<span>Log</span></div>
+    </div>
+    <div class="desktop-nav" id="desktop-nav">
+      <button data-tab="workout" class="active">Allena</button>
+      <button data-tab="templates">Schede</button>
+      <button data-tab="onerm">1RM</button>
+      <button data-tab="body">Corpo</button>
+      <button data-tab="history">Storico</button>
+    </div>
+    <div class="top-actions">
+      <span class="mem-pill" id="mem-pill">Memoria: 0 KB</span>
+      <button type="button" class="btn btn-sm" id="btn-export-top">Esporta</button>
+      <label class="btn btn-sm" style="cursor:pointer;">
+        Importa
+        <input type="file" id="input-import-top" accept=".json" style="display:none;">
+      </label>
+      <button type="button" class="btn btn-sm btn-accent" id="btn-open-guide">Usa fuori da Gemini</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <!-- 1. ALLENA -->
+  <section id="view-workout" class="view active">
+    <div class="card">
+      <div class="grid-2 grid-2-mob" style="align-items:end;">
+        <div>
+          <label class="lbl" for="w-name">Nome Sessione</label>
+          <input type="text" id="w-name" placeholder="es. Upper A, Push, Gambe...">
+        </div>
+        <div>
+          <label class="lbl">Timer Sessione</label>
+          <div class="row">
+            <span id="sess-clock" style="font-family:ui-monospace,monospace;font-size:1.25rem;font-weight:900;color:var(--accent);min-width:72px;">00:00</span>
+            <button type="button" class="btn btn-sm" id="sess-toggle">Avvia</button>
+            <button type="button" class="btn btn-sm" id="sess-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-3 mt-3">
+        <div class="stat"><div class="k">Volume</div><div class="v" id="st-vol">0 kg</div></div>
+        <div class="stat"><div class="k">Serie OK</div><div class="v acc" id="st-sets">0 / 0</div></div>
+        <div class="stat"><div class="k">Esercizi</div><div class="v" id="st-ex">0</div></div>
+      </div>
+    </div>
+
+    <div class="rest-bar" id="rest-bar">
+      <div>
+        <div class="lbl" style="margin:0;">Recupero</div>
+        <div class="rest-clock" id="rest-clock">01:30</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-sm" data-rest="60">60s</button>
+        <button type="button" class="btn btn-sm" data-rest="90">90s</button>
+        <button type="button" class="btn btn-sm" data-rest="120">120s</button>
+        <button type="button" class="btn btn-sm" id="rest-add15">+15s</button>
+        <button type="button" class="btn btn-sm" id="rest-sound">Suono: ON</button>
+        <button type="button" class="btn btn-sm btn-danger" id="rest-stop">Salta</button>
+      </div>
+    </div>
+
+    <div id="w-exercises"></div>
+
+    <div class="row" style="flex-direction:column;">
+      <button type="button" class="btn btn-block" id="btn-add-ex">+ Aggiungi Esercizio</button>
+      <div class="grid-2" style="width:100%;">
+        <button type="button" class="btn btn-danger" id="btn-discard-w">Annulla</button>
+        <button type="button" class="btn btn-accent" id="btn-finish-w">Salva &amp; Termina</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SCHEDE -->
+  <section id="view-templates" class="view">
+    <div class="sec-head">
+      <div>
+        <h2>Schede</h2>
+        <div class="muted">Crea, modifica, duplica o avvia routine con foto macchinari</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-sm" id="btn-demo-tpl">+ Esempi</button>
+        <button type="button" class="btn btn-sm btn-accent" id="btn-new-tpl">+ Nuova Scheda</button>
+      </div>
+    </div>
+    <div id="tpl-list"></div>
+  </section>
+
+  <!-- 3. 1RM -->
+  <section id="view-onerm" class="view">
+    <div class="sec-head">
+      <div>
+        <h2>1RM &amp; Piastre</h2>
+        <div class="muted">Epley / Brzycki, massimali salvati, % e bilanciere</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Calcolatore 1RM</div>
+        <select id="rm-formula" style="width:auto;padding:6px 10px;font-size:0.78rem;">
+          <option value="epley">Epley</option>
+          <option value="brzycki">Brzycki</option>
+        </select>
+      </div>
+      <div class="grid-3">
+        <div><label class="lbl" for="rm-ex">Esercizio</label><select id="rm-ex"></select></div>
+        <div><label class="lbl" for="rm-w">Peso (kg)</label><input type="number" id="rm-w" step="0.5" min="0" placeholder="100"></div>
+        <div><label class="lbl" for="rm-r">Ripetizioni</label><input type="number" id="rm-r" step="1" min="1" max="30" placeholder="5"></div>
+      </div>
+      <div class="row mt-3" style="justify-content:space-between;background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:11px;">
+        <div>
+          <div class="lbl" style="margin:0;">1RM Stimato</div>
+          <div id="rm-out" style="font-size:1.4rem;font-weight:900;color:var(--accent);">— kg</div>
+        </div>
+        <button type="button" class="btn btn-accent" id="btn-save-rm">Salva Massimale</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Massimali Salvati</div>
+        <span class="muted">Tocca per caricare %</span>
+      </div>
+      <div id="rm-saved"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Percentuali (50% - 95%)</div>
+        <input type="number" id="pct-base" step="0.5" min="0" placeholder="1RM kg" style="width:96px;padding:6px 8px;">
+      </div>
+      <div class="pct-grid" id="pct-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Calcolatore Piastre per Lato (Bilanciere 20 kg)</div></div>
+      <div class="grid-2">
+        <div><label class="lbl" for="pl-target">Peso Target (kg)</label><input type="number" id="pl-target" step="0.5" min="0" placeholder="100"></div>
+        <div><label class="lbl">Bilanciere</label><input type="text" value="20 kg" disabled></div>
+      </div>
+      <div id="pl-out" class="mt-2" style="background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:11px;text-align:center;">
+        <span class="muted">Inserisci un peso target.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CORPO -->
+  <section id="view-body" class="view">
+    <div class="sec-head">
+      <div>
+        <h2>Corpo &amp; Foto</h2>
+        <div class="muted">Peso, misure in cm, galleria, confronto Prima/Dopo e grafico</div>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-demo-body">+ Dati Demo</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title" id="b-form-title">Nuova Registrazione</div>
+        <button type="button" class="btn btn-sm" id="b-cancel-edit" style="display:none;">Annulla</button>
+      </div>
+      <div class="grid-3">
+        <div><label class="lbl" for="b-date">Data</label><input type="date" id="b-date"></div>
+        <div><label class="lbl" for="b-weight">Peso (kg)</label><input type="number" id="b-weight" step="0.1" placeholder="78.0"></div>
+        <div>
+          <label class="lbl" for="b-pose">Posa</label>
+          <select id="b-pose">
+            <option value="Frontale">Frontale</option>
+            <option value="Laterale">Laterale</option>
+            <option value="Posteriore">Posteriore</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-5 mt-2">
+        <div><label class="lbl" for="m-petto">Petto (cm)</label><input type="number" id="m-petto" step="0.5" placeholder="-"></div>
+        <div><label class="lbl" for="m-vita">Vita (cm)</label><input type="number" id="m-vita" step="0.5" placeholder="-"></div>
+        <div><label class="lbl" for="m-fianchi">Fianchi (cm)</label><input type="number" id="m-fianchi" step="0.5" placeholder="-"></div>
+        <div><label class="lbl" for="m-braccio">Braccio (cm)</label><input type="number" id="m-braccio" step="0.5" placeholder="-"></div>
+        <div><label class="lbl" for="m-coscia">Coscia (cm)</label><input type="number" id="m-coscia" step="0.5" placeholder="-"></div>
+      </div>
+      <div class="mt-2">
+        <label class="lbl" for="b-note">Note</label>
+        <input type="text" id="b-note" placeholder="es. Digiuno mattutino...">
+      </div>
+      <div class="mt-2">
+        <label class="btn btn-sm" style="cursor:pointer;">
+          Carica Foto (max 640px)
+          <input type="file" id="b-photos-input" accept="image/*" multiple style="display:none;">
+        </label>
+        <div class="pending-row" id="b-pending"></div>
+      </div>
+      <button type="button" class="btn btn-accent btn-block mt-3" id="btn-save-body">Salva Registrazione</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Andamento Peso Corporeo (SVG)</div></div>
+      <div class="chart-box" id="chart-body"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Confronto Prima / Dopo</div></div>
+      <div class="grid-2">
+        <div><label class="lbl" for="cmp-a">Prima</label><select id="cmp-a"></select></div>
+        <div><label class="lbl" for="cmp-b">Dopo</label><select id="cmp-b"></select></div>
+      </div>
+      <div id="cmp-out"></div>
+    </div>
+
+    <div class="chips" id="pose-chips">
+      <button type="button" class="chip active" data-pose="Tutte">Tutte</button>
+      <button type="button" class="chip" data-pose="Frontale">Frontale</button>
+      <button type="button" class="chip" data-pose="Laterale">Laterale</button>
+      <button type="button" class="chip" data-pose="Posteriore">Posteriore</button>
+    </div>
+    <div class="gallery" id="body-gallery"></div>
+  </section>
+
+  <!-- 5. STORICO -->
+  <section id="view-history" class="view">
+    <div class="sec-head">
+      <div>
+        <h2>Storico</h2>
+        <div class="muted">Sessioni salvate, dettaglio espandibile e grafico volume/1RM</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-accent" id="btn-demo-hist">+ Esempi</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Grafico Progressione Esercizio</div>
+        <div class="row">
+          <select id="h-ex-sel" style="width:auto;padding:6px 8px;font-size:0.78rem;"></select>
+          <select id="h-metric-sel" style="width:auto;padding:6px 8px;font-size:0.78rem;">
+            <option value="volume">Volume (kg)</option>
+            <option value="est1rm">1RM Stimato (kg)</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-box" id="chart-hist"></div>
+    </div>
+
+    <div id="history-list"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottom-nav">
+  <button data-tab="workout" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12M6 17h12M3 10v4M21 10v4M6 8v8M18 8v8"/></svg>
+    <span>Allena</span>
+  </button>
+  <button data-tab="templates">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+    <span>Schede</span>
+  </button>
+  <button data-tab="onerm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 15l6-6"/></svg>
+    <span>1RM</span>
+  </button>
+  <button data-tab="body">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><path d="M12 8v8M8 12l4-2 4 2M9 22l3-6 3 6"/></svg>
+    <span>Corpo</span>
+  </button>
+  <button data-tab="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    <span>Storico</span>
+  </button>
+</nav>
+
+<input type="file" id="machine-file" accept="image/*" style="display:none;">
+
+<!-- Modale Aggiungi Esercizio -->
+<div class="modal-bg" id="modal-add-ex">
+  <div class="modal">
+    <div class="modal-h"><strong>Aggiungi Esercizio</strong><button type="button" class="btn btn-sm" id="close-add-ex">&times;</button></div>
+    <div class="modal-b">
+      <input type="text" id="ex-search" placeholder="Cerca esercizio...">
+      <div id="ex-picker" class="mt-2"></div>
+      <div class="mt-3" style="border-top:1px solid var(--border);padding-top:10px;">
+        <label class="lbl">Crea esercizio personalizzato</label>
+        <div class="row">
+          <input type="text" id="custom-ex-name" placeholder="Nome" style="flex:1;">
+          <select id="custom-ex-muscle" style="width:110px;">
+            <option>Petto</option><option>Schiena</option><option>Gambe</option><option>Spalle</option><option>Braccia</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-accent" id="btn-create-ex">Crea</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Scheda -->
+<div class="modal-bg" id="modal-tpl">
+  <div class="modal">
+    <div class="modal-h"><strong id="tpl-modal-title">Nuova Scheda</strong><button type="button" class="btn btn-sm" id="close-tpl">&times;</button></div>
+    <div class="modal-b">
+      <label class="lbl" for="tpl-name">Nome Scheda</label>
+      <input type="text" id="tpl-name" placeholder="es. Upper A">
+      <div class="mt-2">
+        <label class="lbl" for="tpl-note">Note</label>
+        <input type="text" id="tpl-note" placeholder="es. Focus forza">
+      </div>
+      <div class="card-head mt-3">
+        <span class="lbl" style="margin:0;">Esercizi</span>
+        <button type="button" class="btn btn-sm" id="btn-tpl-add">+ Riga</button>
+      </div>
+      <div id="tpl-rows"></div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn" id="btn-tpl-cancel">Annulla</button>
+      <button type="button" class="btn btn-accent" id="btn-tpl-save">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="modal-bg" id="modal-lb">
+  <div class="modal">
+    <div class="modal-h"><strong id="lb-title">Foto</strong><button type="button" class="btn btn-sm" id="lb-close">&times;</button></div>
+    <div class="modal-b" style="text-align:center;">
+      <img id="lb-img" class="lb-img" src="" alt="Anteprima">
+      <div id="lb-cap" class="muted mt-2"></div>
+    </div>
+    <div class="modal-f" id="lb-actions">
+      <button type="button" class="btn" id="lb-replace">Sostituisci</button>
+      <button type="button" class="btn btn-danger" id="lb-remove">Rimuovi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Guida Usa fuori da Gemini -->
+<div class="modal-bg" id="modal-guide">
+  <div class="modal">
+    <div class="modal-h"><strong>Usa IronLog fuori da Gemini</strong><button type="button" class="btn btn-sm" id="close-guide">&times;</button></div>
+    <div class="modal-b">
+      <div class="guide-box"><strong>1. Salva come file singolo</strong><br>Copia questo codice in un file chiamato <code>index.html</code>. Funziona già aprendolo direttamente nel browser (<code>file://</code>).</div>
+      <div class="guide-box"><strong>2. Pubblica su HTTPS</strong><br>Per l'installazione PWA (<em>Aggiungi a Home</em> su iOS/Android o Chrome), carica <code>index.html</code> su GitHub Pages, Netlify o Cloudflare Pages.</div>
+      <div class="guide-box"><strong>3. Backup dei dati</strong><br>Tutti i dati e le foto compresse restano in <code>localStorage</code>. Usa <strong>Esporta / Importa JSON</strong> nell'header per spostarli tra dispositivi.</div>
+    </div>
+    <div class="modal-f"><button type="button" class="btn btn-accent" id="ok-guide">Capito</button></div>
+  </div>
+</div>
+
+<!-- Conferma -->
+<div class="modal-bg" id="modal-confirm">
+  <div class="modal" style="max-width:350px;">
+    <div class="modal-h"><strong id="cfm-title">Conferma</strong><button type="button" class="btn btn-sm" id="cfm-x">&times;</button></div>
+    <div class="modal-b"><p id="cfm-msg" style="font-size:0.86rem;"></p></div>
+    <div class="modal-f">
+      <button type="button" class="btn" id="cfm-cancel">Annulla</button>
+      <button type="button" class="btn btn-danger" id="cfm-ok">Conferma</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEYS = {
+    ACTIVE: "ironlog_v4_active",
+    HISTORY: "ironlog_v4_history",
+    TEMPLATES: "ironlog_v4_templates",
+    ONERM: "ironlog_v4_onerm",
+    CUSTOM_EX: "ironlog_v4_custom_ex",
+    BODY: "ironlog_v4_body"
+  };
+
+  var DEFAULT_EX = [
+    { name: "Panca Piana Bilanciere", muscle: "Petto" },
+    { name: "Panca Inclinata Manubri", muscle: "Petto" },
+    { name: "Squat Bilanciere", muscle: "Gambe" },
+    { name: "Leg Press", muscle: "Gambe" },
+    { name: "Stacco Rumeno", muscle: "Gambe" },
+    { name: "Rematore Bilanciere", muscle: "Schiena" },
+    { name: "Lat Machine", muscle: "Schiena" },
+    { name: "Military Press", muscle: "Spalle" },
+    { name: "Alzate Laterali", muscle: "Spalle" },
+    { name: "Curl Bilanciere", muscle: "Braccia" },
+    { name: "Pushdown Tricipiti", muscle: "Braccia" }
+  ];
+
+  var memFallback = {};
+  var storageOk = true;
+
+  function readStorage(key, fallback) {
+    try {
+      var raw = storageOk ? localStorage.getItem(key) : memFallback[key];
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      storageOk = false;
+      try { return memFallback[key] ? JSON.parse(memFallback[key]) : fallback; } catch (e2) { return fallback; }
+    }
+  }
+
+  function writeStorage(key, val) {
+    var raw = JSON.stringify(val);
+    memFallback[key] = raw;
+    try {
+      localStorage.setItem(key, raw);
+      updateMemPill();
+      return true;
+    } catch (e) {
+      storageOk = false;
+      updateMemPill();
+      toast("Spazio localStorage pieno: esporta JSON o rimuovi foto.");
+      return false;
+    }
+  }
+
+  function updateMemPill() {
+    var bytes = 0;
+    try {
+      var ks = Object.keys(KEYS);
+      for (var i = 0; i < ks.length; i++) {
+        var v = storageOk ? (localStorage.getItem(KEYS[ks[i]]) || "") : (memFallback[KEYS[ks[i]]] || "");
+        bytes += v.length * 2;
+      }
+    } catch (e) {}
+    var el = document.getElementById("mem-pill");
+    if (!el) return;
+    el.textContent = bytes >= 1048576 ? "Memoria: " + (bytes / 1048576).toFixed(2) + " MB" : "Memoria: " + Math.round(bytes / 1024) + " KB";
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
+  }
+
+  function roundStep(val, step) {
+    if (!val || isNaN(val)) return 0;
+    return Math.round(val / step) * step;
+  }
+
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function calc1RM(w, r, formula) {
+    w = parseFloat(w) || 0;
+    r = parseInt(r, 10) || 0;
+    if (w <= 0 || r <= 0) return 0;
+    if (r === 1) return w;
+    if (formula === "brzycki") return w * (36 / Math.max(1, 37 - r));
+    return w * (1 + r / 30);
+  }
+
+  function compressCanvas(file, maxSize, quality, cb) {
+    try {
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w > h) { h = Math.round(h * (maxSize / w)); w = maxSize; }
+            else { w = Math.round(w * (maxSize / h)); h = maxSize; }
+          }
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#0d0f12";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = function () { toast("Immagine non valida."); };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    } catch (e) { toast("Errore lettura immagine."); }
+  }
+
+  function playBeep() {
+    if (!state.restSound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(function () { osc.stop(); ctx.close(); }, 220);
+    } catch (e) {}
+  }
+
+  var state = {
+    active: { name: "", exercises: [] },
+    history: [],
+    templates: [],
+    oneRM: {},
+    customEx: [],
+    bodyLogs: [],
+    sessSec: 0,
+    sessRunning: false,
+    sessId: null,
+    restSec: 0,
+    restId: null,
+    restSound: true,
+    photoTarget: null,
+    lbCtx: null,
+    editingTplId: null,
+    editingBodyId: null,
+    pendingBodyPhotos: [],
+    poseFilter: "Tutte",
+    confirmFn: null
+  };
+
+  function allEx() { return state.customEx.concat(DEFAULT_EX); }
+
+  function openConfirm(title, msg, fn) {
+    document.getElementById("cfm-title").textContent = title;
+    document.getElementById("cfm-msg").textContent = msg;
+    state.confirmFn = fn;
+    document.getElementById("modal-confirm").classList.add("open");
+  }
+  function closeConfirm() {
+    document.getElementById("modal-confirm").classList.remove("open");
+    state.confirmFn = null;
+  }
+
+  function openLightbox(title, src, cap, editable, ctx) {
+    document.getElementById("lb-title").textContent = title;
+    document.getElementById("lb-img").src = src;
+    document.getElementById("lb-cap").textContent = cap || "";
+    document.getElementById("lb-actions").style.display = editable ? "flex" : "none";
+    state.lbCtx = ctx || null;
+    document.getElementById("modal-lb").classList.add("open");
+  }
+  function closeLightbox() {
+    document.getElementById("modal-lb").classList.remove("open");
+    state.lbCtx = null;
+  }
+
+  function switchTab(tab) {
+    var views = document.querySelectorAll(".view");
+    for (var i = 0; i < views.length; i++) views[i].classList.remove("active");
+    var v = document.getElementById("view-" + tab);
+    if (v) v.classList.add("active");
+
+    var btns = document.querySelectorAll("[data-tab]");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle("active", btns[j].getAttribute("data-tab") === tab);
+    }
+    if (tab === "templates") renderTemplates();
+    if (tab === "onerm") renderOneRM();
+    if (tab === "body") renderBody();
+    if (tab === "history") renderHistory();
+    window.scrollTo(0, 0);
+  }
+
+  /* Timers */
+  function syncSessUI() {
+    document.getElementById("sess-clock").textContent = fmtTime(state.sessSec);
+    document.getElementById("sess-toggle").textContent = state.sessRunning ? "Pausa" : "Avvia";
+  }
+  function toggleSess() {
+    if (state.sessRunning) {
+      state.sessRunning = false;
+      clearInterval(state.sessId);
+    } else {
+      state.sessRunning = true;
+      state.sessId = setInterval(function () { state.sessSec++; syncSessUI(); }, 1000);
+    }
+    syncSessUI();
+  }
+  function resetSess() {
+    state.sessRunning = false;
+    clearInterval(state.sessId);
+    state.sessSec = 0;
+    syncSessUI();
+  }
+  function startRest(sec) {
+    state.restSec = sec;
+    document.getElementById("rest-bar").classList.add("show");
+    document.getElementById("rest-clock").textContent = fmtTime(state.restSec);
+    clearInterval(state.restId);
+    state.restId = setInterval(function () {
+      state.restSec--;
+      document.getElementById("rest-clock").textContent = fmtTime(state.restSec);
+      if (state.restSec <= 0) {
+        stopRest();
+        playBeep();
+        toast("Recupero terminato!");
+      }
+    }, 1000);
+  }
+  function stopRest() {
+    clearInterval(state.restId);
+    state.restId = null;
+    document.getElementById("rest-bar").classList.remove("show");
+  }
+
+  /* Workout */
+  function saveActive() { writeStorage(KEYS.ACTIVE, state.active); }
+
+  function updateWorkoutStats() {
+    var vol = 0, ok = 0, tot = 0;
+    for (var i = 0; i < state.active.exercises.length; i++) {
+      var sets = state.active.exercises[i].sets || [];
+      for (var j = 0; j < sets.length; j++) {
+        tot++;
+        if (sets[j].done) {
+          ok++;
+          vol += (parseFloat(sets[j].weight) || 0) * (parseInt(sets[j].reps, 10) || 0);
+        }
+      }
+    }
+    document.getElementById("st-vol").textContent = Math.round(vol) + " kg";
+    document.getElementById("st-sets").textContent = ok + " / " + tot;
+    document.getElementById("st-ex").textContent = String(state.active.exercises.length);
+  }
+
+  function renderWorkout() {
+    document.getElementById("w-name").value = state.active.name || "";
+    var wrap = document.getElementById("w-exercises");
+    if (!state.active.exercises.length) {
+      wrap.innerHTML = '<div class="empty"><h3>Nessun esercizio</h3><p class="muted">Aggiungi un esercizio o avvia una scheda.</p></div>';
+      updateWorkoutStats();
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.active.exercises.length; i++) {
+      var ex = state.active.exercises[i];
+      var rm = state.oneRM[ex.name] || 0;
+      html += '<div class="ex-card"><div class="ex-head"><div class="ex-left">';
+      if (ex.photo) html += '<img class="thumb" src="' + ex.photo + '" alt="Macchinario" data-wact="view-photo" data-ei="' + i + '">';
+      html += '<div><div style="font-weight:800;">' + esc(ex.name) + '</div><div class="muted">' + esc(ex.muscle || "") + (ex.target ? " • " + esc(ex.target) : "") + '</div></div></div>';
+      html += '<div class="row"><button type="button" class="btn btn-sm" data-wact="photo" data-ei="' + i + '">Foto</button>';
+      html += '<button type="button" class="btn btn-sm btn-danger" data-wact="del-ex" data-ei="' + i + '">&times;</button></div></div>';
+
+      if (rm > 0) {
+        html += '<div class="pct-row"><span class="badge">1RM ' + rm + ' kg</span>';
+        [65, 70, 75, 80, 85, 90].forEach(function (p) {
+          html += '<button type="button" class="pct-pill" data-wact="pct" data-ei="' + i + '" data-pct="' + p + '">' + p + '%</button>';
+        });
+        html += '</div>';
+      }
+
+      html += '<div class="table-wrap"><table class="sets"><thead><tr><th>#</th><th>Kg</th><th>Rip</th><th>RIR</th><th>RPE</th><th>OK</th><th></th></tr></thead><tbody>';
+      for (var j = 0; j < ex.sets.length; j++) {
+        var s = ex.sets[j];
+        html += '<tr class="' + (s.done ? "done" : "") + '"><td>' + (j + 1) + '</td>';
+        html += '<td><input type="number" step="0.5" value="' + esc(s.weight) + '" data-wact="in" data-f="weight" data-ei="' + i + '" data-si="' + j + '"></td>';
+        html += '<td><input type="number" step="1" value="' + esc(s.reps) + '" data-wact="in" data-f="reps" data-ei="' + i + '" data-si="' + j + '"></td>';
+        html += '<td><input type="number" step="1" min="0" max="10" value="' + esc(s.rir) + '" data-wact="in" data-f="rir" data-ei="' + i + '" data-si="' + j + '"></td>';
+        html += '<td><input type="number" step="0.5" min="6" max="10" value="' + esc(s.rpe) + '" data-wact="in" data-f="rpe" data-ei="' + i + '" data-si="' + j + '"></td>';
+        html += '<td><button type="button" class="chk ' + (s.done ? "on" : "") + '" data-wact="done" data-ei="' + i + '" data-si="' + j + '">&#10003;</button></td>';
+        html += '<td><button type="button" class="btn btn-sm btn-danger" data-wact="del-s" data-ei="' + i + '" data-si="' + j + '">&times;</button></td></tr>';
+      }
+      html += '</tbody></table></div>';
+      html += '<div style="padding:9px 12px;"><button type="button" class="btn btn-sm btn-block" data-wact="add-s" data-ei="' + i + '">+ Serie</button></div></div>';
+    }
+    wrap.innerHTML = html;
+    updateWorkoutStats();
+  }
+
+  function finishWorkout() {
+    if (!state.active.exercises.length) { toast("Aggiungi almeno un esercizio."); return; }
+    var vol = 0, ok = 0, prs = 0;
+    for (var i = 0; i < state.active.exercises.length; i++) {
+      var ex = state.active.exercises[i];
+      for (var j = 0; j < ex.sets.length; j++) {
+        var s = ex.sets[j];
+        var w = parseFloat(s.weight) || 0, r = parseInt(s.reps, 10) || 0;
+        if (s.done) { ok++; vol += w * r; }
+        if (w > 0 && r > 0) {
+          var est = roundStep(calc1RM(w, r, "epley"), 0.5);
+          if (!state.oneRM[ex.name] || est > state.oneRM[ex.name]) { state.oneRM[ex.name] = est; prs++; }
+        }
+      }
+    }
+    state.history.unshift({
+      id: "w-" + Date.now(),
+      name: (state.active.name || "").trim() || "Allenamento",
+      date: new Date().toISOString(),
+      durationSec: state.sessSec,
+      volume: Math.round(vol),
+      setsCount: ok,
+      exercises: JSON.parse(JSON.stringify(state.active.exercises))
+    });
+    writeStorage(KEYS.HISTORY, state.history);
+    writeStorage(KEYS.ONERM, state.oneRM);
+    state.active = { name: "", exercises: [] };
+    saveActive();
+    resetSess();
+    stopRest();
+    renderWorkout();
+    toast(prs > 0 ? "Salvato! " + prs + " nuovi 1RM." : "Sessione salvata.");
+    switchTab("history");
+  }
+
+  /* Templates */
+  function renderTemplates() {
+    var wrap = document.getElementById("tpl-list");
+    if (!state.templates.length) {
+      wrap.innerHTML = '<div class="empty"><h3>Nessuna scheda</h3><p class="muted">Crea una scheda o carica Upper A / Lower A.</p></div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < state.templates.length; i++) {
+      var t = state.templates[i];
+      html += '<div class="card"><div class="card-head"><div><div class="card-title">' + esc(t.name) + '</div><div class="muted">' + esc(t.note || "") + '</div></div>';
+      html += '<div class="row"><button type="button" class="btn btn-sm" data-tact="edit" data-ti="' + i + '">Modifica</button>';
+      html += '<button type="button" class="btn btn-sm" data-tact="dup" data-ti="' + i + '">Duplica</button>';
+      html += '<button type="button" class="btn btn-sm btn-danger" data-tact="del" data-ti="' + i + '">Elimina</button></div></div>';
+      for (var j = 0; j < t.exercises.length; j++) {
+        var ex = t.exercises[j];
+        html += '<div class="row mt-2" style="justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:6px;">';
+        html += '<div class="row">';
+        if (ex.photo) html += '<img class="thumb" style="width:32px;height:32px;" src="' + ex.photo + '" data-tact="view-photo" data-ti="' + i + '" data-ei="' + j + '">';
+        html += '<strong>' + esc(ex.name) + '</strong></div>';
+        html += '<div class="row"><span class="muted">' + esc(ex.sets) + 'x' + esc(ex.reps) + (ex.pct ? ' @' + esc(ex.pct) + '%' : '') + (ex.rr ? ' • ' + esc(ex.rr) : '') + '</span>';
+        html += '<button type="button" class="btn btn-sm" data-tact="photo" data-ti="' + i + '" data-ei="' + j + '">Foto</button></div></div>';
+      }
+      html += '<button type="button" class="btn btn-accent btn-block mt-3" data-tact="start" data-ti="' + i + '">Avvia Scheda</button></div>';
+    }
+    wrap.innerHTML = html;
+  }
+
+  function loadDemoTemplates() {
+    var demos = [
+      {
+        id: "tpl-ua-" + Date.now(), name: "Upper A", note: "Esempio forza/ipertrofia",
+        exercises: [
+          { name: "Panca Piana Bilanciere", muscle: "Petto", sets: 4, reps: "5", pct: 80, rr: "RIR 2", photo: "" },
+          { name: "Rematore Bilanciere", muscle: "Schiena", sets: 4, reps: "6-8", pct: "", rr: "RPE 8", photo: "" },
+          { name: "Military Press", muscle: "Spalle", sets: 3, reps: "6-8", pct: 75, rr: "RIR 2", photo: "" }
+        ]
+      },
+      {
+        id: "tpl-la-" + Date.now(), name: "Lower A", note: "Esempio gambe",
+        exercises: [
+          { name: "Squat Bilanciere", muscle: "Gambe", sets: 4, reps: "6", pct: 75, rr: "RIR 2", photo: "" },
+          { name: "Stacco Rumeno", muscle: "Gambe", sets: 3, reps: "8-10", pct: "", rr: "RPE 8.5", photo: "" },
+          { name: "Leg Press", muscle: "Gambe", sets: 3, reps: "10-12", pct: "", rr: "RIR 1", photo: "" }
+        ]
+      }
+    ];
+    state.templates = demos.concat(state.templates);
+    writeStorage(KEYS.TEMPLATES, state.templates);
+    renderTemplates();
+    toast("Schede Upper A / Lower A caricate.");
+  }
+
+  function addTplRow(d) {
+    d = d || {};
+    var wrap = document.getElementById("tpl-rows");
+    var div = document.createElement("div");
+    div.className = "tpl-row";
+    div.setAttribute("data-photo", d.photo || "");
+    var opts = allEx().map(function (e) {
+      return '<option value="' + esc(e.name) + '"' + (d.name === e.name ? " selected" : "") + '>' + esc(e.name) + '</option>';
+    }).join("");
+    div.innerHTML =
+      '<div class="row"><select class="t-name" style="flex:1;">' + opts + '</select>' +
+      '<button type="button" class="btn btn-sm t-photo">Foto</button>' +
+      '<button type="button" class="btn btn-sm btn-danger t-del">&times;</button></div>' +
+      '<div class="tpl-grid">' +
+      '<div><label class="lbl">Serie</label><input type="number" class="t-sets" value="' + esc(d.sets || 3) + '"></div>' +
+      '<div><label class="lbl">Rip</label><input type="text" class="t-reps" value="' + esc(d.reps || "8-10") + '"></div>' +
+      '<div><label class="lbl">%1RM</label><input type="number" class="t-pct" value="' + esc(d.pct || "") + '" placeholder="-"></div>' +
+      '<div><label class="lbl">RIR/RPE</label><input type="text" class="t-rr" value="' + esc(d.rr || "") + '" placeholder="RIR 2"></div></div>';
+    div.querySelector(".t-del").addEventListener("click", function () { div.remove(); });
+    div.querySelector(".t-photo").addEventListener("click", function () {
+      state.photoTarget = { type: "tplRow", rowEl: div };
+      document.getElementById("machine-file").click();
+    });
+    wrap.appendChild(div);
+  }
+
+  function openTplModal(tpl) {
+    state.editingTplId = tpl ? tpl.id : null;
+    document.getElementById("tpl-modal-title").textContent = tpl ? "Modifica Scheda" : "Nuova Scheda";
+    document.getElementById("tpl-name").value = tpl ? tpl.name : "";
+    document.getElementById("tpl-note").value = tpl ? (tpl.note || "") : "";
+    document.getElementById("tpl-rows").innerHTML = "";
+    if (tpl && tpl.exercises.length) tpl.exercises.forEach(addTplRow);
+    else addTplRow();
+    document.getElementById("modal-tpl").classList.add("open");
+  }
+
+  function saveTpl() {
+    var name = (document.getElementById("tpl-name").value || "").trim();
+    if (!name) { toast("Inserisci il nome della scheda."); return; }
+    var list = allEx();
+    var rows = document.querySelectorAll("#tpl-rows .tpl-row");
+    var exercises = [];
+    for (var i = 0; i < rows.length; i++) {
+      var n = rows[i].querySelector(".t-name").value;
+      var m = "Altro";
+      for (var k = 0; k < list.length; k++) { if (list[k].name === n) { m = list[k].muscle; break; } }
+      exercises.push({
+        name: n, muscle: m,
+        sets: parseInt(rows[i].querySelector(".t-sets").value, 10) || 3,
+        reps: rows[i].querySelector(".t-reps").value.trim() || "8-10",
+        pct: rows[i].querySelector(".t-pct").value ? parseFloat(rows[i].querySelector(".t-pct").value) : "",
+        rr: rows[i].querySelector(".t-rr").value.trim(),
+        photo: rows[i].getAttribute("data-photo") || ""
+      });
+    }
+    var note = document.getElementById("tpl-note").value.trim();
+    if (state.editingTplId) {
+      for (var j = 0; j < state.templates.length; j++) {
+        if (state.templates[j].id === state.editingTplId) {
+          state.templates[j] = { id: state.editingTplId, name: name, note: note, exercises: exercises };
+          break;
+        }
+      }
+    } else {
+      state.templates.unshift({ id: "tpl-" + Date.now(), name: name, note: note, exercises: exercises });
+    }
+    writeStorage(KEYS.TEMPLATES, state.templates);
+    document.getElementById("modal-tpl").classList.remove("open");
+    renderTemplates();
+    toast("Scheda salvata.");
+  }
+
+  /* 1RM & Plates */
+  function renderOneRM() {
+    var sel = document.getElementById("rm-ex");
+    var prev = sel.value;
+    sel.innerHTML = allEx().map(function (e) { return '<option value="' + esc(e.name) + '">' + esc(e.name) + '</option>'; }).join("");
+    if (prev) sel.value = prev;
+    calcRMUI();
+    renderSavedRM();
+    renderPctGrid();
+    renderPlates();
+  }
+  function calcRMUI() {
+    var val = calc1RM(document.getElementById("rm-w").value, document.getElementById("rm-r").value, document.getElementById("rm-formula").value);
+    val = val > 0 ? roundStep(val, 0.5) : 0;
+    document.getElementById("rm-out").textContent = val > 0 ? val + " kg" : "— kg";
+    return val;
+  }
+  function renderSavedRM() {
+    var keys = Object.keys(state.oneRM).sort();
+    var el = document.getElementById("rm-saved");
+    if (!keys.length) { el.innerHTML = '<div class="muted">Nessun massimale salvato.</div>'; return; }
+    el.innerHTML = '<div class="grid-2">' + keys.map(function (k) {
+      return '<div class="row" style="justify-content:space-between;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;">' +
+        '<button type="button" style="background:none;border:none;color:var(--text);text-align:left;cursor:pointer;flex:1;" data-rmuse="' + esc(k) + '">' +
+        '<div style="font-size:0.78rem;font-weight:700;">' + esc(k) + '</div><div style="color:var(--accent);font-weight:900;">' + state.oneRM[k] + ' kg</div></button>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-rmdel="' + esc(k) + '">&times;</button></div>';
+    }).join("") + '</div>';
+  }
+  function renderPctGrid() {
+    var base = parseFloat(document.getElementById("pct-base").value) || 0;
+    var html = "";
+    for (var p = 95; p >= 50; p -= 5) {
+      var kg = base > 0 ? roundStep(base * p / 100, 2.5) : 0;
+      html += '<div class="pct-box" data-pctkg="' + kg + '"><div class="p">' + p + '%</div><div class="k">' + (base > 0 ? kg + " kg" : "—") + '</div></div>';
+    }
+    document.getElementById("pct-grid").innerHTML = html;
+  }
+  function renderPlates() {
+    var target = parseFloat(document.getElementById("pl-target").value) || 0;
+    var bar = 20;
+    var el = document.getElementById("pl-out");
+    if (target <= 0) { el.innerHTML = '<span class="muted">Inserisci un peso target.</span>'; return; }
+    if (target < bar) { el.innerHTML = '<span style="color:var(--danger);font-weight:700;">Minimo 20 kg (bilanciere).</span>'; return; }
+    var side = (target - bar) / 2, orig = side;
+    var plates = [20, 15, 10, 5, 2.5, 1.25], used = [];
+    for (var i = 0; i < plates.length; i++) {
+      while (side >= plates[i] - 0.001) { used.push(plates[i]); side -= plates[i]; }
+    }
+    el.innerHTML = '<div>Per lato: <strong style="color:var(--accent);">' + orig.toFixed(2) + ' kg</strong></div>' +
+      '<div class="plates">' + used.map(function (pl) { return '<span class="plate pl-' + String(pl).replace(".", "_") + '">' + pl + '</span>'; }).join("") + '</div>';
+  }
+
+  /* SVG Chart */
+  function svgChart(pts, unit) {
+    if (!pts.length) return '<div class="muted" style="text-align:center;padding:24px;">Nessun dato.</div>';
+    var W = 540, H = 195, pL = 46, pR = 20, pT = 24, pB = 30;
+    var vals = pts.map(function (p) { return p.v; });
+    var minV = Math.min.apply(null, vals), maxV = Math.max.apply(null, vals);
+    if (minV === maxV) { minV = Math.max(0, minV - 2); maxV += 2; }
+    var span = maxV - minV;
+    var coords = pts.map(function (p, i) {
+      var x = pts.length === 1 ? pL + (W - pL - pR) / 2 : pL + (i / (pts.length - 1)) * (W - pL - pR);
+      var y = pT + (H - pT - pB) - ((p.v - minV) / span) * (H - pT - pB);
+      return { x: x, y: y, l: p.l, v: p.v };
+    });
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+    for (var g = 0; g <= 2; g++) {
+      var gy = pT + (g / 2) * (H - pT - pB);
+      svg += '<line x1="' + pL + '" y1="' + gy + '" x2="' + (W - pR) + '" y2="' + gy + '" stroke="#2b313d" stroke-dasharray="3,3"/>';
+    }
+    if (coords.length > 1) {
+      var d = coords.map(function (c, i) { return (i ? "L" : "M") + c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+      svg += '<path d="' + d + '" fill="none" stroke="#a3e635" stroke-width="3"/>';
+    }
+    coords.forEach(function (c) {
+      svg += '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#a3e635"/>';
+      svg += '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 9).toFixed(1) + '" fill="#f3f4f6" font-size="11" font-weight="700" text-anchor="middle">' + c.v + unit + '</text>';
+      svg += '<text x="' + c.x.toFixed(1) + '" y="' + (H - 8).toFixed(1) + '" fill="#9ca3af" font-size="10" text-anchor="middle">' + esc(c.l) + '</text>';
+    });
+    return svg + '</svg>';
+  }
+
+  /* Body */
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function renderPendingBody() {
+    document.getElementById("b-pending").innerHTML = state.pendingBodyPhotos.map(function (src, i) {
+      return '<div class="pending-box"><img src="' + src + '"><button type="button" data-bdelp="' + i + '">&times;</button></div>';
+    }).join("");
+  }
+  function resetBodyForm() {
+    state.editingBodyId = null;
+    state.pendingBodyPhotos = [];
+    document.getElementById("b-form-title").textContent = "Nuova Registrazione";
+    document.getElementById("b-cancel-edit").style.display = "none";
+    document.getElementById("b-date").value = todayISO();
+    ["b-weight", "m-petto", "m-vita", "m-fianchi", "m-braccio", "m-coscia", "b-note"].forEach(function (id) { document.getElementById(id).value = ""; });
+    renderPendingBody();
+  }
+  function saveBody() {
+    var m = {};
+    ["petto", "vita", "fianchi", "braccio", "coscia"].forEach(function (k) {
+      var v = parseFloat(document.getElementById("m-" + k).value);
+      if (!isNaN(v)) m[k] = v;
+    });
+    var wVal = parseFloat(document.getElementById("b-weight").value);
+    var entry = {
+      id: state.editingBodyId || "b-" + Date.now(),
+      date: document.getElementById("b-date").value || todayISO(),
+      weight: isNaN(wVal) ? null : wVal,
+      pose: document.getElementById("b-pose").value,
+      note: document.getElementById("b-note").value.trim(),
+      measures: m,
+      photos: state.pendingBodyPhotos.slice()
+    };
+    if (state.editingBodyId) {
+      state.bodyLogs = state.bodyLogs.map(function (x) { return x.id === state.editingBodyId ? entry : x; });
+    } else {
+      state.bodyLogs.push(entry);
+    }
+    state.bodyLogs.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    writeStorage(KEYS.BODY, state.bodyLogs);
+    resetBodyForm();
+    renderBody();
+    toast("Registrazione corpo salvata.");
+  }
+  function renderBody() {
+    if (!document.getElementById("b-date").value) document.getElementById("b-date").value = todayISO();
+    var pts = state.bodyLogs.slice().reverse().filter(function (b) { return b.weight !== null; }).map(function (b) { return { l: b.date.slice(5), v: b.weight }; });
+    document.getElementById("chart-body").innerHTML = svgChart(pts, "kg");
+
+    var selA = document.getElementById("cmp-a"), selB = document.getElementById("cmp-b"), out = document.getElementById("cmp-out");
+    if (state.bodyLogs.length < 2) {
+      selA.innerHTML = selB.innerHTML = '<option value="">Servono 2 voci</option>';
+      out.innerHTML = '<div class="muted mt-2">Aggiungi almeno 2 registrazioni o clicca + Dati Demo.</div>';
+    } else {
+      var prevA = selA.value, prevB = selB.value;
+      var opts = state.bodyLogs.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.date) + (b.weight !== null ? " (" + b.weight + "kg)" : "") + '</option>'; }).join("");
+      selA.innerHTML = selB.innerHTML = opts;
+      selA.value = state.bodyLogs.some(function (x) { return x.id === prevA; }) ? prevA : state.bodyLogs[state.bodyLogs.length - 1].id;
+      selB.value = state.bodyLogs.some(function (x) { return x.id === prevB; }) ? prevB : state.bodyLogs[0].id;
+      var a = state.bodyLogs.find(function (x) { return x.id === selA.value; });
+      var b = state.bodyLogs.find(function (x) { return x.id === selB.value; });
+      if (a && b) {
+        var rows = "";
+        if (a.weight !== null && b.weight !== null) {
+          var dw = (b.weight - a.weight).toFixed(1);
+          rows += '<tr><td>Peso</td><td>' + a.weight + ' kg</td><td>' + b.weight + ' kg</td><td class="' + (b.weight <= a.weight ? "delta-ok" : "delta-bad") + '">' + (dw > 0 ? "+" : "") + dw + '</td></tr>';
+        }
+        [["petto","Petto"],["vita","Vita"],["fianchi","Fianchi"],["braccio","Braccio"],["coscia","Coscia"]].forEach(function (pair) {
+          var k = pair[0], lbl = pair[1];
+          if (a.measures && b.measures && a.measures[k] !== undefined && b.measures[k] !== undefined) {
+            var d = (b.measures[k] - a.measures[k]).toFixed(1);
+            var ok = k === "vita" ? b.measures[k] <= a.measures[k] : b.measures[k] >= a.measures[k];
+            rows += '<tr><td>' + lbl + '</td><td>' + a.measures[k] + '</td><td>' + b.measures[k] + '</td><td class="' + (ok ? "delta-ok" : "delta-bad") + '">' + (d > 0 ? "+" : "") + d + '</td></tr>';
+          }
+        });
+        out.innerHTML = '<div class="cmp-grid"><div class="cmp-col">' + (a.photos[0] ? '<img src="' + a.photos[0] + '">' : '') + '<div class="cap">PRIMA ' + esc(a.date) + '</div></div>' +
+          '<div class="cmp-col">' + (b.photos[0] ? '<img src="' + b.photos[0] + '">' : '') + '<div class="cap">DOPO ' + esc(b.date) + '</div></div></div>' +
+          (rows ? '<table class="dtable"><thead><tr><th>Voce</th><th>Prima</th><th>Dopo</th><th>Delta</th></tr></thead><tbody>' + rows + '</tbody></table>' : '');
+      }
+    }
+
+    var list = state.bodyLogs.filter(function (b) { return state.poseFilter === "Tutte" || b.pose === state.poseFilter; });
+    document.getElementById("body-gallery").innerHTML = list.length ? list.map(function (b) {
+      var ms = [];
+      if (b.measures) Object.keys(b.measures).forEach(function (k) { ms.push(k + " " + b.measures[k] + "cm"); });
+      return '<div class="g-card">' + (b.photos[0] ? '<img src="' + b.photos[0] + '" data-bview="' + esc(b.id) + '">' : '') +
+        '<div class="g-body"><div class="row" style="justify-content:space-between;"><strong>' + esc(b.date) + '</strong><span class="badge">' + esc(b.pose) + '</span></div>' +
+        (b.weight !== null ? '<div style="font-size:1.1rem;font-weight:900;color:var(--accent);">' + b.weight + ' kg</div>' : '') +
+        (ms.length ? '<div class="muted">' + esc(ms.join(" • ")) + '</div>' : '') +
+        (b.note ? '<div class="muted mt-2">' + esc(b.note) + '</div>' : '') +
+        '<div class="row mt-2"><button type="button" class="btn btn-sm" style="flex:1;" data-bedit="' + esc(b.id) + '">Modifica</button>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-bdel="' + esc(b.id) + '">Elimina</button></div></div></div>';
+    }).join("") : '<div class="empty" style="grid-column:1/-1;">Nessuna voce nella galleria.</div>';
+  }
+
+  function loadDemoBody() {
+    var demos = [
+      { id: "db-1", date: "2026-10-01", weight: 81.2, pose: "Frontale", note: "Inizio", measures: { petto: 102, vita: 86, fianchi: 98, braccio: 37, coscia: 58 }, photos: [] },
+      { id: "db-2", date: "2026-11-15", weight: 79.4, pose: "Frontale", note: "Check", measures: { petto: 102.5, vita: 83, fianchi: 96.5, braccio: 37.5, coscia: 58.5 }, photos: [] },
+      { id: "db-3", date: "2026-12-28", weight: 77.8, pose: "Frontale", note: "Fine anno", measures: { petto: 103, vita: 80.5, fianchi: 95.5, braccio: 38, coscia: 59 }, photos: [] }
+    ];
+    var map = {};
+    state.bodyLogs.forEach(function (x) { map[x.id] = x; });
+    demos.forEach(function (d) { if (!map[d.id]) state.bodyLogs.push(d); });
+    state.bodyLogs.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    writeStorage(KEYS.BODY, state.bodyLogs);
+    renderBody();
+    toast("Dati demo Corpo caricati.");
+  }
+
+  /* History */
+  function renderHistory() {
+    var namesMap = {};
+    state.history.forEach(function (w) { (w.exercises || []).forEach(function (e) { namesMap[e.name] = true; }); });
+    var names = Object.keys(namesMap).sort();
+    var sel = document.getElementById("h-ex-sel");
+    var prev = sel.value;
+    sel.innerHTML = names.length ? names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("") : '<option value="">Nessun dato</option>';
+    if (namesMap[prev]) sel.value = prev;
+
+    var exName = sel.value;
+    var metric = document.getElementById("h-metric-sel").value;
+    var pts = [];
+    state.history.slice().reverse().forEach(function (w) {
+      var found = (w.exercises || []).find(function (e) { return e.name === exName; });
+      if (!found) return;
+      var vol = 0, best1 = 0;
+      (found.sets || []).forEach(function (s) {
+        var kg = parseFloat(s.weight) || 0, rp = parseInt(s.reps, 10) || 0;
+        vol += kg * rp;
+        var est = roundStep(calc1RM(kg, rp, "epley"), 0.5);
+        if (est > best1) best1 = est;
+      });
+      var v = metric === "est1rm" ? best1 : Math.round(vol);
+      if (v > 0) pts.push({ l: new Date(w.date).toLocaleDateString("it-IT", { day: "numeric", month: "short" }), v: v });
+    });
+    document.getElementById("chart-hist").innerHTML = svgChart(pts, "kg");
+
+    var list = document.getElementById("history-list");
+    if (!state.history.length) { list.innerHTML = '<div class="empty">Nessuna sessione salvata.</div>'; return; }
+    list.innerHTML = state.history.map(function (w, i) {
+      var dStr = new Date(w.date).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
+      var rows = (w.exercises || []).map(function (e) {
+        var setsTxt = (e.sets || []).map(function (s) {
+          return (s.weight || 0) + "kg x " + (s.reps || 0) + (s.rir ? " RIR" + s.rir : "") + (s.rpe ? " RPE" + s.rpe : "");
+        }).join(" | ");
+        return '<div style="padding:5px 0;border-bottom:1px solid var(--border);"><strong>' + esc(e.name) + '</strong><div class="muted">' + esc(setsTxt) + '</div></div>';
+      }).join("");
+      return '<div class="h-card"><div class="h-head" data-htog="' + i + '"><div><div class="badge">' + esc(dStr) + '</div><div style="font-weight:800;margin-top:3px;">' + esc(w.name) + '</div>' +
+        '<div class="muted">' + fmtTime(w.durationSec) + ' • ' + (w.volume || 0) + ' kg • ' + (w.setsCount || 0) + ' serie</div></div>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-hdel="' + i + '">Elimina</button></div><div class="h-body">' + rows + '</div></div>';
+    }).join("");
+  }
+
+  function loadDemoHistory() {
+    var now = Date.now(), day = 86400000;
+    var demos = [
+      { id: "dh-1", name: "Upper A", date: new Date(now - 14 * day).toISOString(), durationSec: 3300, volume: 4200, setsCount: 4,
+        exercises: [{ name: "Panca Piana Bilanciere", muscle: "Petto", sets: [{ weight: 80, reps: 6, rir: 2, rpe: 8, done: true }, { weight: 82.5, reps: 5, rir: 1, rpe: 9, done: true }] }] },
+      { id: "dh-2", name: "Upper A", date: new Date(now - 7 * day).toISOString(), durationSec: 3500, volume: 4550, setsCount: 4,
+        exercises: [{ name: "Panca Piana Bilanciere", muscle: "Petto", sets: [{ weight: 85, reps: 6, rir: 2, rpe: 8, done: true }, { weight: 87.5, reps: 5, rir: 1, rpe: 9, done: true }] }] },
+      { id: "dh-3", name: "Upper A", date: new Date(now - day).toISOString(), durationSec: 3400, volume: 4900, setsCount: 4,
+        exercises: [{ name: "Panca Piana Bilanciere", muscle: "Petto", sets: [{ weight: 90, reps: 5, rir: 2, rpe: 8, done: true }, { weight: 92.5, reps: 5, rir: 1, rpe: 9, done: true }] }] }
+    ];
+    state.history = demos.concat(state.history);
+    writeStorage(KEYS.HISTORY, state.history);
+    renderHistory();
+    toast("Esempi storico caricati.");
+  }
+
+  /* Export / Import */
+  function exportJSON() {
+    var payload = {
+      app: "IronLog",
+      exportedAt: new Date().toISOString(),
+      active: state.active,
+      history: state.history,
+      templates: state.templates,
+      oneRM: state.oneRM,
+      customEx: state.customEx,
+      bodyLogs: state.bodyLogs
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "ironlog-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast("Backup JSON esportato.");
+  }
+
+  function importJSON(file) {
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var d = JSON.parse(ev.target.result);
+        if (d.active && Array.isArray(d.active.exercises)) state.active = d.active;
+        if (Array.isArray(d.history)) state.history = d.history;
+        if (Array.isArray(d.templates)) state.templates = d.templates;
+        if (d.oneRM && typeof d.oneRM === "object") state.oneRM = d.oneRM;
+        if (Array.isArray(d.customEx)) state.customEx = d.customEx;
+        if (Array.isArray(d.bodyLogs)) state.bodyLogs = d.bodyLogs;
+        writeStorage(KEYS.ACTIVE, state.active);
+        writeStorage(KEYS.HISTORY, state.history);
+        writeStorage(KEYS.TEMPLATES, state.templates);
+        writeStorage(KEYS.ONERM, state.oneRM);
+        writeStorage(KEYS.CUSTOM_EX, state.customEx);
+        writeStorage(KEYS.BODY, state.bodyLogs);
+        renderWorkout();
+        toast("Backup importato.");
+      } catch (e) { toast("File JSON non valido."); }
+    };
+    reader.readAsText(file);
+  }
+
+  /* Init */
+  try {
+    state.active = readStorage(KEYS.ACTIVE, { name: "", exercises: [] });
+    state.history = readStorage(KEYS.HISTORY, []);
+    state.templates = readStorage(KEYS.TEMPLATES, []);
+    state.oneRM = readStorage(KEYS.ONERM, {});
+    state.customEx = readStorage(KEYS.CUSTOM_EX, []);
+    state.bodyLogs = readStorage(KEYS.BODY, []);
+    updateMemPill();
+    renderWorkout();
+    syncSessUI();
+
+    document.querySelectorAll("[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+    });
+
+    // Top backup & guide
+    document.getElementById("btn-export-top").addEventListener("click", exportJSON);
+    document.getElementById("input-import-top").addEventListener("change", function (e) {
+      if (e.target.files && e.target.files[0]) importJSON(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("btn-open-guide").addEventListener("click", function () { document.getElementById("modal-guide").classList.add("open"); });
+    document.getElementById("close-guide").addEventListener("click", function () { document.getElementById("modal-guide").classList.remove("open"); });
+    document.getElementById("ok-guide").addEventListener("click", function () { document.getElementById("modal-guide").classList.remove("open"); });
+
+    // Workout controls
+    document.getElementById("w-name").addEventListener("input", function () { state.active.name = this.value; saveActive(); });
+    document.getElementById("sess-toggle").addEventListener("click", toggleSess);
+    document.getElementById("sess-reset").addEventListener("click", resetSess);
+    document.querySelectorAll("[data-rest]").forEach(function (b) { b.addEventListener("click", function () { startRest(parseInt(b.getAttribute("data-rest"), 10)); }); });
+    document.getElementById("rest-add15").addEventListener("click", function () { state.restSec += 15; document.getElementById("rest-clock").textContent = fmtTime(state.restSec); });
+    document.getElementById("rest-sound").addEventListener("click", function () { state.restSound = !state.restSound; this.textContent = "Suono: " + (state.restSound ? "ON" : "OFF"); });
+    document.getElementById("rest-stop").addEventListener("click", stopRest);
+    document.getElementById("btn-finish-w").addEventListener("click", finishWorkout);
+    document.getElementById("btn-discard-w").addEventListener("click", function () {
+      openConfirm("Annulla Sessione", "Svuotare la sessione corrente?", function () {
+        state.active = { name: "", exercises: [] }; saveActive(); resetSess(); stopRest(); renderWorkout();
+      });
+    });
+
+    var wBox = document.getElementById("w-exercises");
+    wBox.addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.getAttribute("data-wact") === "in") {
+        var ei = +t.getAttribute("data-ei"), si = +t.getAttribute("data-si"), f = t.getAttribute("data-f");
+        state.active.exercises[ei].sets[si][f] = t.value;
+        saveActive(); updateWorkoutStats();
+      }
+    });
+    wBox.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-wact]");
+      if (!b) return;
+      var act = b.getAttribute("data-wact"), ei = +b.getAttribute("data-ei"), si = +b.getAttribute("data-si");
+      if (act === "photo") { state.photoTarget = { type: "active", ei: ei }; document.getElementById("machine-file").click(); }
+      else if (act === "view-photo") { var ex = state.active.exercises[ei]; openLightbox("Macchinario: " + ex.name, ex.photo, "", true, { type: "active", ei: ei }); }
+      else if (act === "del-ex") { state.active.exercises.splice(ei, 1); saveActive(); renderWorkout(); }
+      else if (act === "add-s") {
+        var sets = state.active.exercises[ei].sets, last = sets[sets.length - 1];
+        sets.push({ weight: last ? last.weight : "", reps: last ? last.reps : "", rir: "", rpe: "", done: false });
+        saveActive(); renderWorkout();
+      }
+      else if (act === "del-s") { state.active.exercises[ei].sets.splice(si, 1); saveActive(); renderWorkout(); }
+      else if (act === "pct") {
+        var p = +b.getAttribute("data-pct"), exP = state.active.exercises[ei];
+        var kg = roundStep((state.oneRM[exP.name] || 0) * p / 100, 2.5);
+        exP.sets.forEach(function (s) { if (!s.done) s.weight = kg; });
+        saveActive(); renderWorkout(); toast(p + "% = " + kg + " kg");
+      }
+      else if (act === "done") {
+        var st = state.active.exercises[ei].sets[si];
+        st.done = !st.done; saveActive(); renderWorkout();
+        if (st.done) startRest(90);
+      }
+    });
+
+    // Machine photo upload (max 640px, quality 0.72)
+    document.getElementById("machine-file").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0], tgt = state.photoTarget;
+      e.target.value = "";
+      if (!file || !tgt) return;
+      compressCanvas(file, 640, 0.72, function (url) {
+        if (tgt.type === "active") { state.active.exercises[tgt.ei].photo = url; saveActive(); renderWorkout(); }
+        else if (tgt.type === "tpl") { state.templates[tgt.ti].exercises[tgt.ei].photo = url; writeStorage(KEYS.TEMPLATES, state.templates); renderTemplates(); }
+        else if (tgt.type === "tplRow" && tgt.rowEl) { tgt.rowEl.setAttribute("data-photo", url); toast("Foto allegata alla riga."); }
+        state.photoTarget = null;
+      });
+    });
+
+    // Lightbox
+    document.getElementById("lb-close").addEventListener("click", closeLightbox);
+    document.getElementById("lb-replace").addEventListener("click", function () { state.photoTarget = state.lbCtx; closeLightbox(); document.getElementById("machine-file").click(); });
+    document.getElementById("lb-remove").addEventListener("click", function () {
+      var c = state.lbCtx;
+      if (!c) return;
+      if (c.type === "active") { state.active.exercises[c.ei].photo = ""; saveActive(); renderWorkout(); }
+      if (c.type === "tpl") { state.templates[c.ti].exercises[c.ei].photo = ""; writeStorage(KEYS.TEMPLATES, state.templates); renderTemplates(); }
+      closeLightbox();
+    });
+
+    // Add Exercise Modal
+    function renderPicker() {
+      var q = (document.getElementById("ex-search").value || "").toLowerCase().trim();
+      var list = allEx().filter(function (e) { return e.name.toLowerCase().indexOf(q) !== -1 || e.muscle.toLowerCase().indexOf(q) !== -1; });
+      document.getElementById("ex-picker").innerHTML = list.map(function (e) {
+        return '<button type="button" class="btn btn-block mt-2" style="justify-content:space-between;" data-pick="' + esc(e.name) + '" data-mus="' + esc(e.muscle) + '"><span>' + esc(e.name) + '</span><span class="muted">' + esc(e.muscle) + '</span></button>';
+      }).join("");
+    }
+    document.getElementById("btn-add-ex").addEventListener("click", function () { document.getElementById("ex-search").value = ""; renderPicker(); document.getElementById("modal-add-ex").classList.add("open"); });
+    document.getElementById("close-add-ex").addEventListener("click", function () { document.getElementById("modal-add-ex").classList.remove("open"); });
+    document.getElementById("ex-search").addEventListener("input", renderPicker);
+    document.getElementById("ex-picker").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pick]");
+      if (!b) return;
+      if (!state.sessRunning && state.sessSec === 0 && !state.active.exercises.length) toggleSess();
+      state.active.exercises.push({ name: b.getAttribute("data-pick"), muscle: b.getAttribute("data-mus"), target: "", photo: "", sets: [{ weight: "", reps: "", rir: "", rpe: "", done: false }] });
+      saveActive(); renderWorkout(); document.getElementById("modal-add-ex").classList.remove("open");
+    });
+    document.getElementById("btn-create-ex").addEventListener("click", function () {
+      var n = (document.getElementById("custom-ex-name").value || "").trim();
+      if (!n) return;
+      var m = document.getElementById("custom-ex-muscle").value;
+      state.customEx.unshift({ name: n, muscle: m });
+      writeStorage(KEYS.CUSTOM_EX, state.customEx);
+      document.getElementById("custom-ex-name").value = "";
+      state.active.exercises.push({ name: n, muscle: m, target: "", photo: "", sets: [{ weight: "", reps: "", rir: "", rpe: "", done: false }] });
+      saveActive(); renderWorkout(); document.getElementById("modal-add-ex").classList.remove("open");
+    });
+
+    // Templates
+    document.getElementById("btn-demo-tpl").addEventListener("click", loadDemoTemplates);
+    document.getElementById("btn-new-tpl").addEventListener("click", function () { openTplModal(null); });
+    document.getElementById("close-tpl").addEventListener("click", function () { document.getElementById("modal-tpl").classList.remove("open"); });
+    document.getElementById("btn-tpl-cancel").addEventListener("click", function () { document.getElementById("modal-tpl").classList.remove("open"); });
+    document.getElementById("btn-tpl-add").addEventListener("click", function () { addTplRow(); });
+    document.getElementById("btn-tpl-save").addEventListener("click", saveTpl);
+    document.getElementById("tpl-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tact]");
+      if (!b) return;
+      var act = b.getAttribute("data-tact"), ti = +b.getAttribute("data-ti"), ei = +b.getAttribute("data-ei");
+      var t = state.templates[ti];
+      if (!t) return;
+      if (act === "edit") openTplModal(t);
+      if (act === "dup") { var c = JSON.parse(JSON.stringify(t)); c.id = "tpl-" + Date.now(); c.name += " (Copia)"; state.templates.splice(ti + 1, 0, c); writeStorage(KEYS.TEMPLATES, state.templates); renderTemplates(); }
+      if (act === "del") openConfirm("Elimina Scheda", "Eliminare " + t.name + "?", function () { state.templates.splice(ti, 1); writeStorage(KEYS.TEMPLATES, state.templates); renderTemplates(); });
+      if (act === "photo") { state.photoTarget = { type: "tpl", ti: ti, ei: ei }; document.getElementById("machine-file").click(); }
+      if (act === "view-photo") { var ex = t.exercises[ei]; openLightbox("Macchinario: " + ex.name, ex.photo, t.name, true, { type: "tpl", ti: ti, ei: ei }); }
+      if (act === "start") {
+        state.active = {
+          name: t.name,
+          exercises: t.exercises.map(function (ex) {
+            var rm = state.oneRM[ex.name] || 0;
+            var w = (rm > 0 && ex.pct) ? roundStep(rm * ex.pct / 100, 2.5) : "";
+            var sets = [];
+            for (var k = 0; k < (ex.sets || 3); k++) sets.push({ weight: w, reps: "", rir: "", rpe: "", done: false });
+            return { name: ex.name, muscle: ex.muscle, target: ex.sets + "x" + ex.reps + (ex.pct ? " @" + ex.pct + "%" : ""), photo: ex.photo || "", sets: sets };
+          })
+        };
+        saveActive(); resetSess(); toggleSess(); renderWorkout(); switchTab("workout"); toast("Scheda avviata.");
+      }
+    });
+
+    // 1RM
+    ["rm-w", "rm-r", "rm-formula"].forEach(function (id) { document.getElementById(id).addEventListener("input", calcRMUI); document.getElementById(id).addEventListener("change", calcRMUI); });
+    document.getElementById("btn-save-rm").addEventListener("click", function () {
+      var val = calcRMUI(), name = document.getElementById("rm-ex").value;
+      if (!val || !name) { toast("Inserisci peso e ripetizioni."); return; }
+      state.oneRM[name] = val; writeStorage(KEYS.ONERM, state.oneRM);
+      document.getElementById("pct-base").value = val; renderSavedRM(); renderPctGrid(); toast("1RM salvato: " + val + " kg");
+    });
+    document.getElementById("rm-saved").addEventListener("click", function (e) {
+      var u = e.target.closest("[data-rmuse]");
+      if (u) { var v = state.oneRM[u.getAttribute("data-rmuse")]; document.getElementById("pct-base").value = v; document.getElementById("pl-target").value = roundStep(v * 0.8, 2.5); renderPctGrid(); renderPlates(); return; }
+      var d = e.target.closest("[data-rmdel]");
+      if (d) { delete state.oneRM[d.getAttribute("data-rmdel")]; writeStorage(KEYS.ONERM, state.oneRM); renderSavedRM(); }
+    });
+    document.getElementById("pct-base").addEventListener("input", renderPctGrid);
+    document.getElementById("pct-grid").addEventListener("click", function (e) {
+      var c = e.target.closest("[data-pctkg]");
+      if (!c) return;
+      var kg = +c.getAttribute("data-pctkg");
+      if (kg > 0) { document.getElementById("pl-target").value = kg; renderPlates(); toast(kg + " kg -> Piastre"); }
+    });
+    document.getElementById("pl-target").addEventListener("input", renderPlates);
+
+    // Body
+    document.getElementById("btn-demo-body").addEventListener("click", loadDemoBody);
+    document.getElementById("btn-save-body").addEventListener("click", saveBody);
+    document.getElementById("b-cancel-edit").addEventListener("click", resetBodyForm);
+    document.getElementById("b-photos-input").addEventListener("change", function (e) {
+      var files = e.target.files;
+      if (!files) return;
+      for (var i = 0; i < files.length; i++) {
+        compressCanvas(files[i], 640, 0.72, function (url) { state.pendingBodyPhotos.push(url); renderPendingBody(); });
+      }
+      e.target.value = "";
+    });
+    document.getElementById("b-pending").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-bdelp]");
+      if (!b) return;
+      state.pendingBodyPhotos.splice(+b.getAttribute("data-bdelp"), 1); renderPendingBody();
+    });
+    document.getElementById("cmp-a").addEventListener("change", renderBody);
+    document.getElementById("cmp-b").addEventListener("change", renderBody);
+    document.getElementById("pose-chips").addEventListener("click", function (e) {
+      var c = e.target.closest("[data-pose]");
+      if (!c) return;
+      state.poseFilter = c.getAttribute("data-pose");
+      document.querySelectorAll("#pose-chips .chip").forEach(function (x) { x.classList.toggle("active", x === c); });
+      renderBody();
+    });
+    document.getElementById("body-gallery").addEventListener("click", function (e) {
+      var v = e.target.closest("[data-bview]");
+      if (v) {
+        var b = state.bodyLogs.find(function (x) { return x.id === v.getAttribute("data-bview"); });
+        if (b && b.photos[0]) openLightbox(b.date + " • " + b.pose, b.photos[0], b.note || "", false, null);
+        return;
+      }
+      var ed = e.target.closest("[data-bedit]");
+      if (ed) {
+        var entry = state.bodyLogs.find(function (x) { return x.id === ed.getAttribute("data-bedit"); });
+        if (!entry) return;
+        state.editingBodyId = entry.id;
+        state.pendingBodyPhotos = (entry.photos || []).slice();
+        document.getElementById("b-form-title").textContent = "Modifica (" + entry.date + ")";
+        document.getElementById("b-cancel-edit").style.display = "inline-flex";
+        document.getElementById("b-date").value = entry.date;
+        document.getElementById("b-weight").value = entry.weight !== null ? entry.weight : "";
+        document.getElementById("b-pose").value = entry.pose || "Frontale";
+        document.getElementById("b-note").value = entry.note || "";
+        ["petto", "vita", "fianchi", "braccio", "coscia"].forEach(function (k) {
+          document.getElementById("m-" + k).value = (entry.measures && entry.measures[k] !== undefined) ? entry.measures[k] : "";
+        });
+        renderPendingBody(); window.scrollTo(0, 0);
+        return;
+      }
+      var dl = e.target.closest("[data-bdel]");
+      if (dl) {
+        var id = dl.getAttribute("data-bdel");
+        openConfirm("Elimina Voce", "Eliminare questa registrazione?", function () {
+          state.bodyLogs = state.bodyLogs.filter(function (x) { return x.id !== id; });
+          writeStorage(KEYS.BODY, state.bodyLogs); renderBody();
+        });
+      }
+    });
+
+    // History
+    document.getElementById("btn-demo-hist").addEventListener("click", loadDemoHistory);
+    document.getElementById("h-ex-sel").addEventListener("change", renderHistory);
+    document.getElementById("h-metric-sel").addEventListener("change", renderHistory);
+    document.getElementById("history-list").addEventListener("click", function (e) {
+      var dl = e.target.closest("[data-hdel]");
+      if (dl) {
+        e.stopPropagation();
+        var idx = +dl.getAttribute("data-hdel");
+        openConfirm("Elimina Sessione", "Eliminare questa sessione?", function () { state.history.splice(idx, 1); writeStorage(KEYS.HISTORY, state.history); renderHistory(); });
+        return;
+      }
+      var tg = e.target.closest("[data-htog]");
+      if (tg) tg.closest(".h-card").classList.toggle("open");
+    });
+
+    // Confirm
+    document.getElementById("cfm-x").addEventListener("click", closeConfirm);
+    document.getElementById("cfm-cancel").addEventListener("click", closeConfirm);
+    document.getElementById("cfm-ok").addEventListener("click", function () { var fn = state.confirmFn; closeConfirm(); if (fn) fn(); });
+  } catch (err) {
+    toast("Avvio in modalità sicura.");
+  }
+})();
+</script>
+</body>
+</html>
